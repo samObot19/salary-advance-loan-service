@@ -1,0 +1,48 @@
+# Logger Configuration
+# This file can be used to configure the logger behavior
+
+# Log level: trace, debug, info, warn, error, fatal, panic
+level: "info"
+
+# Output format: json, text
+format: "json"
+
+# Output destination: stdout, file, both
+output: "stdout"
+
+# File output configuration
+file:
+  path: "logs/app.log"
+  max_size: 100        # MB
+  max_backups: 5
+  max_age: 30          # days
+  compress: true
+
+# Additional options
+caller: true           # Include caller information
+pretty: false          # Pretty print (for development)
+
+# Environment-specific overrides
+environments:
+  development:
+    level: "debug"
+    format: "text"
+    pretty: true
+    output: "stdout"
+  
+  staging:
+    level: "info"
+    format: "json"
+    output: "both"
+    file:
+      path: "logs/staging.log"
+  
+  production:
+    level: "warn"
+    format: "json"
+    output: "file"
+    file:
+      path: "/var/log/salary-advance/app.log"
+      max_size: 500
+      max_backups: 10
+      max_age: 90

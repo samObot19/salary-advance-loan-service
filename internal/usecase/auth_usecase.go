@@ -10,10 +10,10 @@ import (
 )
 
 type AuthUsecase struct {
-    userRepo *repository.UserRepository
+    userRepo repository.UserRepositoryInterface
 }
 
-func NewAuthUsecase(userRepo *repository.UserRepository) *AuthUsecase {
+func NewAuthUsecase(userRepo repository.UserRepositoryInterface) *AuthUsecase {
     return &AuthUsecase{userRepo: userRepo}
 }
 

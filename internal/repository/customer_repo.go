@@ -6,9 +6,21 @@ import (
 	"gorm.io/gorm"
 )
 
+// CustomerRepositoryInterface defines the interface for customer repository operations
+type CustomerRepositoryInterface interface {
+	Create(ctx context.Context, customer *domain.Customer) error
+	GetByID(ctx context.Context, id string) (*domain.Customer, error)
+	GetAll(ctx context.Context) ([]domain.Customer, error)
+	Update(ctx context.Context, customer *domain.Customer) error
+	Delete(ctx context.Context, id string) error
+}
+
 type CustomerRepository struct {
 	db *gorm.DB
 }
+
+// Ensure CustomerRepository implements CustomerRepositoryInterface
+var _ CustomerRepositoryInterface = (*CustomerRepository)(nil)
 
 func NewCustomerRepository(db *gorm.DB) *CustomerRepository {
 	return &CustomerRepository{db: db}

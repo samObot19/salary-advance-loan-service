@@ -14,12 +14,12 @@ import (
 )
 
 type BatchUsecase struct {
-	batchRepo *repository.BatchRepository
-	customerRepo *repository.CustomerRepository
-	transactionRepo *repository.TransactionRepository
+	batchRepo repository.BatchRepositoryInterface
+	customerRepo repository.CustomerRepositoryInterface
+	transactionRepo repository.TransactionRepositoryInterface
 }
 
-func NewBatchUsecase(batchRepo *repository.BatchRepository, customerRepo *repository.CustomerRepository, transactionRepo *repository.TransactionRepository) *BatchUsecase {
+func NewBatchUsecase(batchRepo repository.BatchRepositoryInterface, customerRepo repository.CustomerRepositoryInterface, transactionRepo repository.TransactionRepositoryInterface) *BatchUsecase {
 	return &BatchUsecase{
 		batchRepo: batchRepo,
 		customerRepo: customerRepo,

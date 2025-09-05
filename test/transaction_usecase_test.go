@@ -10,10 +10,13 @@ import (
 	"github.com/stretchr/testify/mock"
 )
 
-// MockBatchRepository is a mock implementation of BatchRepository
+// MockBatchRepository is a mock implementation of BatchRepositoryInterface
 type MockBatchRepository struct {
 	mock.Mock
 }
+
+// Ensure MockBatchRepository implements BatchRepositoryInterface
+var _ repository.BatchRepositoryInterface = (*MockBatchRepository)(nil)
 
 func (m *MockBatchRepository) Create(ctx context.Context, batch *domain.Batch) error {
 	args := m.Called(ctx, batch)
@@ -59,10 +62,13 @@ func (m *MockBatchRepository) GetValidationResultsByBatchID(ctx context.Context,
 	return args.Get(0).([]domain.ValidationResult), args.Error(1)
 }
 
-// MockCustomerRepository is a mock implementation of CustomerRepository
+// MockCustomerRepository is a mock implementation of CustomerRepositoryInterface
 type MockCustomerRepository struct {
 	mock.Mock
 }
+
+// Ensure MockCustomerRepository implements CustomerRepositoryInterface
+var _ repository.CustomerRepositoryInterface = (*MockCustomerRepository)(nil)
 
 func (m *MockCustomerRepository) Create(ctx context.Context, customer *domain.Customer) error {
 	args := m.Called(ctx, customer)
@@ -95,10 +101,13 @@ func (m *MockCustomerRepository) Delete(ctx context.Context, id string) error {
 	return args.Error(0)
 }
 
-// MockTransactionRepository is a mock implementation of TransactionRepository
+// MockTransactionRepository is a mock implementation of TransactionRepositoryInterface
 type MockTransactionRepository struct {
 	mock.Mock
 }
+
+// Ensure MockTransactionRepository implements TransactionRepositoryInterface
+var _ repository.TransactionRepositoryInterface = (*MockTransactionRepository)(nil)
 
 func (m *MockTransactionRepository) Create(ctx context.Context, tx *domain.Transaction) error {
 	args := m.Called(ctx, tx)

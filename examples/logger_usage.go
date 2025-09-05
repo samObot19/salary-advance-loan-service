@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/sirupsen/logrus"
 	"github.com/samObot19/salary-advance-loan-service/internal/infrastructure/logger"
 )
 
@@ -29,7 +30,7 @@ func main() {
 	logger.Log.Error("Error message")
 
 	// Structured logging with fields
-	logger.Log.WithFields(logger.Log.Fields{
+	logger.Log.WithFields(logrus.Fields{
 		"user_id":    "12345",
 		"action":     "create_customer",
 		"component":  "customer_handler",
@@ -46,19 +47,19 @@ func main() {
 
 	// Convenience functions for common patterns
 	logger.LogRequest("POST", "/api/customers", 201, time.Millisecond*200, "user-123")
-	logger.LogError(nil, "Database connection failed", logger.Log.Fields{
+	logger.LogError(nil, "Database connection failed", logrus.Fields{
 		"database": "postgres",
 		"host":     "localhost:5432",
 	})
-	logger.LogSecurity("failed_login", "user-123", logger.Log.Fields{
+	logger.LogSecurity("failed_login", "user-123", logrus.Fields{
 		"ip_address": "192.168.1.100",
 		"attempts":   5,
 	})
-	logger.LogBusiness("customer_created", "customer", "cust-789", logger.Log.Fields{
+	logger.LogBusiness("customer_created", "customer", "cust-789", logrus.Fields{
 		"account_number": "1234567890123",
 		"balance":        1000.50,
 	})
-	logger.LogPerformance("database_query", time.Millisecond*50, logger.Log.Fields{
+	logger.LogPerformance("database_query", time.Millisecond*50, logrus.Fields{
 		"table":        "customers",
 		"rows_returned": 25,
 	})
@@ -85,7 +86,7 @@ func main() {
 	logger.Log.WithField("current_level", currentLevel).Info("Current log level")
 
 	// Example of logging in different scenarios
-	logger.Log.WithFields(logger.Log.Fields{
+	logger.Log.WithFields(logrus.Fields{
 		"component": "batch_processor",
 		"batch_id":  "batch-789",
 		"status":    "processing",
@@ -95,7 +96,7 @@ func main() {
 	// Simulate processing
 	time.Sleep(time.Millisecond * 100)
 
-	logger.Log.WithFields(logger.Log.Fields{
+	logger.Log.WithFields(logrus.Fields{
 		"component": "batch_processor",
 		"batch_id":  "batch-789",
 		"status":    "completed",
@@ -104,7 +105,7 @@ func main() {
 	}).Info("Batch processing completed")
 
 	// Error logging with stack trace
-	logger.Log.WithError(nil).WithFields(logger.Log.Fields{
+	logger.Log.WithError(nil).WithFields(logrus.Fields{
 		"component": "payment_processor",
 		"payment_id": "pay-123",
 		"amount":     500.00,
@@ -116,7 +117,7 @@ func main() {
 	time.Sleep(time.Millisecond * 75)
 	duration := time.Since(start)
 
-	logger.LogPerformance("customer_validation", duration, logger.Log.Fields{
+	logger.LogPerformance("customer_validation", duration, logrus.Fields{
 		"customer_id": "cust-456",
 		"validations": 5,
 		"success":     true,

@@ -6,9 +6,21 @@ import (
 	"gorm.io/gorm"
 )
 
+// BatchRepositoryInterface defines the interface for batch repository operations
+type BatchRepositoryInterface interface {
+	Create(ctx context.Context, batch *domain.Batch) error
+	GetByID(ctx context.Context, id string) (*domain.Batch, error)
+	GetAll(ctx context.Context) ([]domain.Batch, error)
+	CreateValidationResult(ctx context.Context, result *domain.ValidationResult) error
+	GetValidationResultsByBatchID(ctx context.Context, batchID string) ([]domain.ValidationResult, error)
+}
+
 type BatchRepository struct {
 	db *gorm.DB
 }
+
+// Ensure BatchRepository implements BatchRepositoryInterface
+var _ BatchRepositoryInterface = (*BatchRepository)(nil)
 
 func NewBatchRepository(db *gorm.DB) *BatchRepository {
 	return &BatchRepository{db: db}

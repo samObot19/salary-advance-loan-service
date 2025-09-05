@@ -11,10 +11,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// MockUserRepository is a mock implementation of UserRepository
+// MockUserRepository is a mock implementation of UserRepositoryInterface
 type MockUserRepository struct {
 	mock.Mock
 }
+
+// Ensure MockUserRepository implements UserRepositoryInterface
+var _ repository.UserRepositoryInterface = (*MockUserRepository)(nil)
 
 func (m *MockUserRepository) Create(ctx context.Context, user *domain.User) error {
 	args := m.Called(ctx, user)

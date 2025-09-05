@@ -6,9 +6,22 @@ import (
 	"gorm.io/gorm"
 )
 
+// TransactionRepositoryInterface defines the interface for transaction repository operations
+type TransactionRepositoryInterface interface {
+	Create(ctx context.Context, transaction *domain.Transaction) error
+	GetByID(ctx context.Context, id string) (*domain.Transaction, error)
+	GetAll(ctx context.Context) ([]domain.Transaction, error)
+	GetByCustomerID(ctx context.Context, customerID string) ([]domain.Transaction, error)
+	Update(ctx context.Context, transaction *domain.Transaction) error
+	Delete(ctx context.Context, id string) error
+}
+
 type TransactionRepository struct {
 	db *gorm.DB
 }
+
+// Ensure TransactionRepository implements TransactionRepositoryInterface
+var _ TransactionRepositoryInterface = (*TransactionRepository)(nil)
 
 func NewTransactionRepository(db *gorm.DB) *TransactionRepository {
 	return &TransactionRepository{db: db}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 	"github.com/google/uuid"
@@ -185,14 +186,14 @@ func (h *BatchHandler) readTransactionsFromFile(filename string) ([]domain.Trans
 		ExternalID          string  `json:"externalId"`
 		FromAccount         string  `json:"fromAccount"`
 		ToAccount           string  `json:"toAccount"`
-		Amount              float64 `json:"amount"`
+		Amount              string  `json:"amount"`
 		Remark              string  `json:"remark"`
 		TransactionType     string  `json:"transactionType"`
 		RequestID           string  `json:"requestId"`
 		Reference           string  `json:"reference"`
 		ThirdPartyReference *string `json:"thirdPartyReference"`
 		InstitutionID       *string `json:"institutionId"`
-		ClearedBalance      *float64 `json:"clearedBalance"`
+		ClearedBalance      *string `json:"clearedBalance"`
 		TransactionDate     string  `json:"transactionDate"`
 		BillerID            *string `json:"billerId"`
 	}
@@ -204,20 +205,30 @@ func (h *BatchHandler) readTransactionsFromFile(filename string) ([]domain.Trans
 	
 	var domainTransactions []domain.Transaction
 	for _, t := range transactions {
-		transactionDate, _ := time.Parse(time.RFC3339, t.TransactionDate)
-		
+		// Parse amount
+		amount, _ := strconv.ParseFloat(t.Amount, 64)
+		// Parse clearedBalance if present
+		var clearedBalance *float64
+		if t.ClearedBalance != nil {
+			if cb, err := strconv.ParseFloat(*t.ClearedBalance, 64); err == nil {
+				clearedBalance = &cb
+			}
+		}
+		// Parse transactionDate from milliseconds
+		ms, _ := strconv.ParseInt(t.TransactionDate, 10, 64)
+		transactionDate := time.UnixMilli(ms)
 		domainTransactions = append(domainTransactions, domain.Transaction{
 			ExternalID:          t.ExternalID,
 			FromAccount:         t.FromAccount,
 			ToAccount:           t.ToAccount,
-			Amount:              t.Amount,
+			Amount:              amount,
 			Remark:              t.Remark,
 			TransactionType:     t.TransactionType,
 			RequestID:           t.RequestID,
 			Reference:           t.Reference,
 			ThirdPartyReference: t.ThirdPartyReference,
 			InstitutionID:       t.InstitutionID,
-			ClearedBalance:      t.ClearedBalance,
+			ClearedBalance:      clearedBalance,
 			TransactionDate:     transactionDate,
 			BillerID:            t.BillerID,
 		})

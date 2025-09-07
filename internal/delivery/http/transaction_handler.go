@@ -23,6 +23,7 @@ func (h *TransactionHandler) RegisterRoutes(r *gin.RouterGroup) {
 	tx.GET("/", h.GetAllTransactions)
 	tx.PUT("/:id", h.UpdateTransaction)
 	tx.DELETE("/:id", h.DeleteTransaction)
+	tx.POST("/transfer", h.TransferFunds)
 }
 
 func (h *TransactionHandler) CreateTransaction(c *gin.Context) {
@@ -101,4 +102,36 @@ func (h *TransactionHandler) DeleteTransaction(c *gin.Context) {
 	}
 	logger.Log.Info("Transaction deleted: ", id)
 	c.JSON(http.StatusNoContent, nil)
+}
+
+func (h *TransactionHandler) TransferFunds(c *gin.Context) {
+	var req struct {
+		FromAccount     string  `json:"from_account" binding:"required"`
+		ToAccount       string  `json:"to_account" binding:"required"`
+		Amount          float64 `json:"amount" binding:"required,gt=0"`
+		Remark          string  `json:"remark"`
+		TransactionType string  `json:"transaction_type"`
+	}
+	logger.Log.Info("TransferFunds endpoint called")
+	if err := c.ShouldBindJSON(&req); err != nil {
+		logger.Log.Error("Failed to bind JSON: ", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	tx, err := h.usecase.TransferFunds(
+		c.Request.Context(),
+		req.FromAccount,
+		req.ToAccount,
+		req.Amount,
+		req.Remark,
+		req.TransactionType,
+	)
+	if err != nil {
+		logger.Log.Error("Failed to transfer funds: ", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	logger.Log.Infof("Funds transferred from %s to %s: %f", req.FromAccount, req.ToAccount, req.Amount)
+	c.JSON(http.StatusOK, tx)
 }

@@ -27,7 +27,7 @@ func SetupRouter(
 
     // Protected routes - require authentication
     api := r.Group("/api")
-    api.Use(middleware.AuthzMiddleware("admin", "uploader"))
+    api.Use(middleware.AuthzMiddleware("admin", "uploader", "user"))
 
     // Admin-only routes
     admin := api.Group("/admin")

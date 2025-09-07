@@ -16,10 +16,25 @@ func NewPostgresDBFromEnv() (*gorm.DB, error) {
 	if dsn == "" {
 		return nil, ErrMissingDatabaseURL
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{PrepareStmt: false,})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		PrepareStmt: false,
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
 	if err != nil {
 		return nil, err
 	}
+	
+	// Get underlying sql.DB to configure connection pool
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	
+	// Configure connection pool
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(100)
+	sqlDB.SetConnMaxLifetime(0) // Connections don't expire
+	
 	return db, nil
 }
 
@@ -32,5 +47,13 @@ func MigrateDB() error {
 	if err != nil {
 		return err
 	}
+	
+	// Close the connection after migration
+	defer func() {
+		if sqlDB, err := db.DB(); err == nil {
+			sqlDB.Close()
+		}
+	}()
+	
 	return db.AutoMigrate(&domain.Customer{}, &domain.Transaction{}, &domain.Rating{}, &domain.User{}, &domain.Batch{}, &domain.ValidationResult{})
 }

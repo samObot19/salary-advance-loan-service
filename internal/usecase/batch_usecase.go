@@ -56,38 +56,13 @@ func (u *BatchUsecase) ProcessBatches(ctx context.Context, req domain.BatchProce
 		// Validate customers in this batch
 		validationResults := domain.ValidateCustomerBatch(batchCustomers, canonicalMap)
 		
-		// Convert to domain.ValidationResult and save
-		var batchValidationResults []domain.ValidationResult
+		// Count valid and invalid records first
 		validCount := 0
 		invalidCount := 0
 		
 		for _, result := range validationResults {
-			validationResult := domain.ValidationResult{
-				BatchID:         batch.ID,
-				RecordIndex:     result.RecordIndex,
-				Verified:        result.Verified,
-				Errors:          result.Errors,
-				NormalizedRecord: result.NormalizedRecord,
-				CreatedAt:       time.Now(),
-			}
-			
-			// Save validation result
-			if err := u.batchRepo.CreateValidationResult(ctx, &validationResult); err != nil {
-				return nil, err
-			}
-			
-			batchValidationResults = append(batchValidationResults, validationResult)
-			allValidationResults = append(allValidationResults, validationResult)
-			
 			if result.Verified {
 				validCount++
-				// Save verified customer to database
-				if result.NormalizedRecord != nil {
-					if err := u.customerRepo.Create(ctx, result.NormalizedRecord); err != nil {
-						// Log error but continue processing
-						continue
-					}
-				}
 			} else {
 				invalidCount++
 			}
@@ -100,9 +75,39 @@ func (u *BatchUsecase) ProcessBatches(ctx context.Context, req domain.BatchProce
 		batch.ProcessedBy = processedBy
 		batch.UpdatedAt = time.Now()
 		
-		// Save batch
+		// Save batch FIRST (this creates the batch in the database)
 		if err := u.batchRepo.Create(ctx, &batch); err != nil {
 			return nil, err
+		}
+		
+		// Now create validation results (after batch exists in DB)
+		var batchValidationResults []domain.ValidationResult
+		
+		for _, result := range validationResults {
+			validationResult := domain.ValidationResult{
+				BatchID:         batch.ID,
+				RecordIndex:     result.RecordIndex,
+				Verified:        result.Verified,
+				Errors:          domain.StringArray(result.Errors),
+				NormalizedRecord: result.NormalizedRecord,
+				CreatedAt:       time.Now(),
+			}
+			
+			// Save validation result (now that batch exists)
+			if err := u.batchRepo.CreateValidationResult(ctx, &validationResult); err != nil {
+				return nil, err
+			}
+			
+			batchValidationResults = append(batchValidationResults, validationResult)
+			allValidationResults = append(allValidationResults, validationResult)
+			
+			// Save verified customer to database
+			if result.Verified && result.NormalizedRecord != nil {
+				if err := u.customerRepo.Create(ctx, result.NormalizedRecord); err != nil {
+					// Log error but continue processing
+					continue
+				}
+			}
 		}
 		
 		processedBatches = append(processedBatches, batch)
@@ -173,19 +178,19 @@ func (u *BatchUsecase) GetValidationResultsByBatchID(ctx context.Context, batchI
 // ProcessBatchesFromFiles processes customer data from JSON and CSV files
 func (u *BatchUsecase) ProcessBatchesFromFiles(ctx context.Context, processedBy string) (*domain.BatchProcessingResponse, error) {
 	// Load canonical customers from JSON
-	canonicalCustomers, err := u.loadCustomersFromJSON("customers.json")
+	canonicalCustomers, err := u.loadCustomersFromJSON("../../customers.json")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load canonical customers: %w", err)
 	}
 	
 	// Load sample customers from CSV
-	sampleCustomers, err := u.loadCustomersFromCSV("sample_customers.csv")
+	sampleCustomers, err := u.loadCustomersFromCSV("../../sample_customers.csv")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load sample customers: %w", err)
 	}
 	
 	// Load transactions from JSON
-	transactions, err := u.loadTransactionsFromJSON("transactions.json")
+	transactions, err := u.loadTransactionsFromJSON("../../transactions.json")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load transactions: %w", err)
 	}

@@ -1,10 +1,47 @@
 package domain
 
 import (
-	"time"
+	"database/sql/driver"
+	"fmt"
 	"strings"
+	"time"
 	"github.com/google/uuid"
 )
+
+// StringArray is a custom type for handling PostgreSQL text[] arrays
+type StringArray []string
+
+// Value implements the driver.Valuer interface for database storage
+func (s StringArray) Value() (driver.Value, error) {
+	if len(s) == 0 {
+		return "{}", nil
+	}
+	return fmt.Sprintf("{%s}", strings.Join(s, ",")), nil
+}
+
+// Scan implements the sql.Scanner interface for database retrieval
+func (s *StringArray) Scan(value interface{}) error {
+	if value == nil {
+		*s = StringArray{}
+		return nil
+	}
+	
+	switch v := value.(type) {
+	case string:
+		// Remove curly braces and split by comma
+		cleaned := strings.Trim(v, "{}")
+		if cleaned == "" {
+			*s = StringArray{}
+			return nil
+		}
+		*s = StringArray(strings.Split(cleaned, ","))
+		return nil
+	case []byte:
+		return s.Scan(string(v))
+	default:
+		return fmt.Errorf("cannot scan %T into StringArray", value)
+	}
+}
 
 // Batch represents a batch of customer records for processing
 type Batch struct {
@@ -51,16 +88,16 @@ type ValidationResult struct {
 	BatchID         uuid.UUID `gorm:"type:uuid;not null" json:"batchId"`
 	RecordIndex     string    `gorm:"size:50;not null" json:"recordIndex"`
 	Verified        bool      `gorm:"not null" json:"verified"`
-	Errors          []string  `gorm:"type:text[]" json:"errors"`
+	Errors          StringArray `gorm:"type:text[]" json:"errors"`
 	NormalizedRecord *Customer `gorm:"type:jsonb" json:"normalizedRecord,omitempty"`
 	CreatedAt       time.Time `gorm:"autoCreateTime" json:"createdAt"`
 	
-	Batch           Batch     `gorm:"foreignKey:BatchID;references:ID" json:"-"`
+	Batch           Batch     `gorm:"foreignKey:BatchID;references:ID;constraint:OnDelete:CASCADE" json:"-"`
 }
 
 // Error implements the error interface for ValidationResult
 func (v *ValidationResult) Error() string {
-	return "validation failed: " + strings.Join(v.Errors, ", ")
+	return "validation failed: " + strings.Join([]string(v.Errors), ", ")
 }
 
 // CreateBatchesFromCustomers splits customers into 5 batches as per requirements

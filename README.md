@@ -1,3 +1,9 @@
+# 📚 API Documentation
+
+For detailed API endpoints, request/response examples, and usage instructions, see the official Postman documentation:
+
+[Salary Advance Loan Service API (Postman)](https://documenter.getpostman.com/view/31283115/2sB3HkrLy1)
+
 # Salary Advance Loan Service
 
 A comprehensive backend service built in Go for managing salary advance loan operations with secure authentication, data validation, and customer transaction rating.
